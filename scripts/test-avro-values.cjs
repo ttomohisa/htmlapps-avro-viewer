@@ -278,7 +278,13 @@ for (const target of targets) {
 
 if (!process.argv.slice(2).length) {
   test('tracked root alias matches the readable build except its build timestamp', () => {
-    const normalize = text => text.replace(/\r\n/g, '\n').replace(/("generatedAtUtc":")[^"]+("\s*[,}])/g, '$1<build-time>$2');
+function normalizeAboutBuild(value) {
+  return value.replace(/ data-built="\d{4}-\d\d-\d\d \d\d:\d\d UTC" data-revision="(?:[a-f0-9]{40})?"/g, ' data-built="BUILD_TIME" data-revision=""')
+    .replace(/(https:\/\/github\.com\/ttomohisa\/htmlapps-avro-viewer)\/tree\/[0-9a-f]{40}(?=["<])/g, '$1')
+    .replace(/(<span data-bk-en>Built<\/span><\/dt><dd(?: id="builtAt")?>)\d{4}-\d\d-\d\d \d\d:\d\d UTC<\/dd>/g, '$1BUILD_TIME</dd>');
+}
+
+    const normalize = text => normalizeAboutBuild(text).replace(/\r\n/g, '\n').replace(/("generatedAtUtc":")[^"]+("\s*[,}])/g, '$1<build-time>$2');
     assert.equal(normalize(fs.readFileSync(path.join(root, 'avro-viewer.html'), 'utf8')), normalize(fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8')), 'Rebuild and copy dist/index.html to avro-viewer.html before committing.');
   });
 }

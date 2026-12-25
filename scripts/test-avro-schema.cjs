@@ -83,7 +83,7 @@ function load(relative) {
     __APP_CONFIG_JSON__: { slug: 'avro-viewer', name: 'Avro Viewer', nameJa: 'Avro Viewer', version: '1.0.0' },
     __BUILD_MANIFEST_JSON__: {}, __EMBEDDED_ASSET_BUNDLE_JSON__: {}
   });
-  const script = [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].at(-1)[1];
+  const script = [...source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].filter(m => !m[0].startsWith('<script data-bk-info-actions')).at(-1)[1];
   const end = script.lastIndexOf('    })();');
   assert(end > 0);
   vm.runInContext(script.slice(0, end) + '\n globalThis.api={state,readHeader,scanBlocks,decodeBlock,buildNames,rootFields,buildFileState,renderSchema,renderActive,activateFile,closeFile,inspectFile,addFiles,buildCurrentCsv,renderData,copyCsv,downloadCsv,t};\n' + script.slice(end), context);
