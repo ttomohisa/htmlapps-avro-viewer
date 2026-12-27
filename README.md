@@ -147,3 +147,7 @@ In Help, open **About this app** for the version, UTC build time, full app licen
 ## v1.0.3
 
 Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
+
+## v1.0.4
+
+Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files.
