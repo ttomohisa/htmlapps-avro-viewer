@@ -1,19 +1,16 @@
 # Avro Viewer — App Specification
 
-## Final Help version information
-
-- Share one version between the desktop footer and About this app. Keep the local-processing wording and the data and export behavior unchanged.
-
-Version: v1.0.2
+Version: v1.0.5
 
 ## Purpose
 
 Open Apache Avro Object Container Files locally and inspect their schema, metadata, block layout, and records without uploading files.
 
-## v1.0.1 scope
+## Scope
 
 - Open one or more `.avro` Object Container Files.
 - Register supported files as separate tabs before parsing, so one broken file does not stop the remaining files from opening.
+- When a file closes during inspection, skip its remaining blocks and continue with the next open file. Never publish a page result for a closed file.
 - Keep status, errors, overview, schema, metadata, blocks, and data scoped to each file tab; switching tabs must never show stale state from another file.
 - Allow additional `.avro` drag and drop while files are already open.
 - Parse the Avro header and embedded `avro.schema`.
@@ -35,7 +32,7 @@ Open Apache Avro Object Container Files locally and inspect their schema, metada
 - Render common logical types including date, timestamps, time-millis, and decimal.
 - Japanese / English UI, responsive mobile bottom navigation, and multiple-file tabs.
 
-## Non-goals for v1.0.1
+## Non-goals
 
 - Editing or rewriting Avro files.
 - Raw Avro binary without an Object Container File header.
@@ -59,8 +56,17 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 - Narrow screens retain the safe-area-aware bottom sheet; the body fits below the header without a second outer scrollbar.
 - Background scrolling is locked while a modal is open. Native Close, Escape, backdrop dismissal, and focus behavior remain intact.
 
-- Current-page sort headers are native buttons reachable with Tab and activated by Enter / Space. Repeated activation keeps focus on the replacement header button, cycles ascending / descending / source order, and exposes localized action labels plus `aria-sort` without changing comparison or export semantics.
+## File selection and keyboard navigation
 
+- Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
+- Above 620 CSS pixels, Tab reaches each file name and its close button separately. Focus stays in the file list when switching files or closing one of several files.
+- At 620 CSS pixels or less, show a Close button beside the file selector. Its accessible name includes the selected filename in both languages. Closing a file focuses the selector for the remaining files. Closing the last file returns to the drop area and focuses Choose files.
+
+## Paging, sorting and CSV
+
+- Only the latest page request for each file may update its records, loading state or data error. This includes the initial read, Previous, Next, page jumps and changes to rows per page. Background reads must never update another file's display.
+- Page number, range, Table, Record and CSV must agree. For the 205-record fixture at 100 rows per page, two quick Next actions must show and export only records 201–205, even if page 2 finishes last or fails.
+- Current-page sort headers are native buttons reachable with Tab and activated by Enter / Space. Repeated activation keeps focus on the replacement header button, cycles ascending / descending / source order, and exposes localized action labels plus `aria-sort` without changing comparison or export semantics.
 - CSV Copy/Save and their callbacks require a ready, valid header and no pending page load or input/data error. No active file, malformed/empty bytes, pending inspection, and failed reads cannot export. A valid zero-record container remains exportable as its column header.
 
 ## Offline application information
@@ -70,11 +76,3 @@ Runtime network access is blocked by CSP (`connect-src 'none'`). Selected files 
 - Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
 - Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
 - Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.
-
-## v1.0.3 — Interaction requirements
-
-Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
-
-## v1.0.4 — Interaction requirements
-
-Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files.

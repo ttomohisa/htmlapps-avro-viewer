@@ -1,18 +1,12 @@
 # Avro Viewer
 
-ヘッダーの言語切り替えは EN / JA で統一し、切り替え先とヘルプの説明は表示言語に合わせます。バージョンは vMAJOR.MINOR.PATCH 形式で、バッジは「完全ローカル処理」/「Fully local processing」のままです。
+Apache Avro Object Container Fileを外部へアップロードせず、スキーマ・メタデータ・ブロック構成・Logical Type・レコードをブラウザ内だけで確認できる単一HTMLビューアです。
 
 [![GitHub Pages](https://github.com/ttomohisa/htmlapps-avro-viewer/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/ttomohisa/htmlapps-avro-viewer/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-avro-viewer/)
 
 [English README](README.md)
-
-Apache Avro Object Container Fileを外部へアップロードせず、スキーマ・メタデータ・ブロック構成・Logical Type・レコードをブラウザ内だけで確認できる単一HTMLビューアです。
-
-CSVのコピー・保存は入力と現在ページの読み込みが成功した後だけ利用できます。有効な0レコードのファイルでは列見出しだけを出力できます。
-
-短い画面や拡大表示でもダイアログ内をスクロールでき、開いている間は背景のページが動きません。列見出しのボタンはTabとEnter / Spaceでも操作でき、現在ページだけを昇順・降順・元の順序に切り替えます。
 
 ## 🚀 デモ
 
@@ -40,10 +34,10 @@ GitHub Pagesから最初のHTMLを読み込んだ後、選択したファイル�
 
 ### 単一HTMLをダウンロードして使う
 
-1. リポジトリから [`dist/index.html`](https://github.com/ttomohisa/htmlapps-avro-viewer/blob/main/dist/index.html) をダウンロードします。
-2. 最新のChromiumベースブラウザ、Firefox、Safariで直接開きます。
+1. GitHubで [`avro-viewer.html`](avro-viewer.html) を開き、ファイル上部の **Download raw file** を選びます。
+2. 保存した `avro-viewer.html` を最新のChromiumベースブラウザ、Firefox、Safariで直接開きます。オフラインでも使えます。
 
-`dist/index.self-extract.html` も収録しています。こちらはブラウザ内で可読版HTMLを復元してから起動するSelf-extract版です。
+[GitHub Pagesの自己展開版](https://ttomohisa.github.io/htmlapps-avro-viewer/index.self-extract.html) は、圧縮したHTMLをブラウザ内で復元して起動します。ローカルでビルドすると、通常版と自己展開版の両方が `dist/` に生成されます。
 
 ### ローカルでビルドする
 
@@ -56,12 +50,20 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 
 ## 使い方
 
-1. `.avro` Object Container Fileを1つ以上追加します。
+1. `.avro` Object Container Fileを1つ以上追加します。空ファイルの場合は、保存内容を確認するか、別のファイルを選んでください。
 2. レコード数、Codec、ブロック数、ファイルサイズ、カスタムメタデータを確認します。
 3. 埋め込みSchemaをTree / Rawで確認します。項目の矢印や「すべて展開 / すべて折りたたむ」で必要な部分に絞れます。スキーマのコピーは元の埋め込みテキストを保持します。
-4. ページ操作でレコードを確認します。現在ページに必要なブロックだけデコードされます。
+4. ページ操作でレコードを確認します。読み込み中にページを切り替えた場合も、Table・Record・CSVには最後に選んだページの内容が反映されます。
 5. Table / Recordを切り替え、ネスト値は必要に応じてCell Inspectorで確認します。
-6. 現在ページをCSVとしてコピーまたは保存します。
+6. 現在ページの読み込みが成功すると、CSVをコピーまたは保存できます。有効な0レコードのファイルでは列見出しだけを出力できます。
+
+### ファイルの切り替えと閉じ方
+
+スマートフォンでは一覧からファイルを選び、隣の「閉じる」を押します。閉じた後は一覧にフォーカスが戻り、残ったファイルを切り替えられます。「追加」で別のファイルを開けます。PCではTabキーでファイル名と閉じるボタンに順に移動できます。最後の1件を閉じると、最初のドロップ画面に戻ります。
+
+### キーボード操作と言語の切り替え
+
+表はTabで出入りし、矢印キー・Home・Endでセルを移動します。Enterでセルの詳細を確認できます。列見出しでEnterまたはSpaceを押すと、現在ページの並び順が昇順・降順・元の順序に切り替わります。ダイアログ内は背景のページと独立してスクロールできます。言語はヘッダーの **EN** または **JA** で切り替えます。
 
 ## GitHub Pagesで公開する
 
@@ -85,8 +87,9 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 ├─ build-standalone.bat          # Windows用ビルド入口
 ├─ build-standalone.ps1          # 単一HTMLビルダー
 ├─ scripts/check-repository.ps1  # リポジトリ／ビルド検査
-├─ dist/index.html               # 可読版の単一HTML
-├─ dist/index.self-extract.html  # Self-extract版の単一HTML
+├─ avro-viewer.html              # Gitで管理する配布用の単一HTML
+├─ dist/index.html               # ビルドで生成する可読版
+├─ dist/index.self-extract.html  # ビルドで生成する自己展開版
 └─ .github/workflows/
    ├─ build-standalone.yml       # ビルド検証
    └─ deploy-pages.yml           # GitHub Pages自動公開
@@ -98,9 +101,7 @@ Python、Node.js、ローカルWebサーバーは不要です。Windows PowerShe
 build-standalone.bat
 ```
 
-リポジトリ検査だけを直接実行する場合：
-
-リポジトリ検査にはNode.js 24以降が必要です。小さな合成Avroデータを使い、完全な値とCSV、再帰スキーマ、開閉UIの構造、ファイル別の開閉状態、言語・表示切り替え、元スキーマのコピーについて、ソース・可読版・Self-extractの復元内容・`avro-viewer.html`で検査します。ソース変更後はビルドし、`Copy-Item dist/index.html avro-viewer.html`で配布用コピーを更新してからリポジトリ検査を実行してください。これはソースレベルの検査であり、ブラウザー操作は別途確認が必要です。
+ソース変更後はビルドし、`Copy-Item dist/index.html avro-viewer.html` で配布用ファイルを更新してからリポジトリ検査を実行してください。検査にはNode.js 24以降が必要です。ソース・可読版・自己展開版の復元内容・配布用ファイルを対象に、値とCSV、ページ読み込みの競合、スキーマの操作、言語切り替えなどを検査します。ブラウザでの操作は別途確認してください。
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-repository.ps1
@@ -112,7 +113,7 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-
 
 生成された単一HTMLには `connect-src 'none'` を含むContent Security Policyがあります。選択したファイルはブラウザのFile APIで読み込まれ、端末内に留まります。アプリはAnalytics、Telemetry、外部API、実行時CDNを必要としません。
 
-GitHub Pages版では最初のHTML配信だけ通信が発生します。その後、選択したファイルはアプリ内でローカル処理されます。ネットワークを完全に切って使う場合は `dist/index.html` を直接開いてください。
+GitHub Pages版では最初のHTML配信だけ通信が発生します。その後、選択したファイルはアプリ内でローカル処理されます。ネットワークを完全に切って使う場合は、保存した `avro-viewer.html` を直接開いてください。
 
 Apache AvroはApache Software Foundationのプロジェクトです。本ツールは公開されているAvroコンテナ／バイナリ仕様の一部を実装する独立したツールで、Apache Software Foundationの公式ツールではありません。
 
@@ -126,7 +127,7 @@ Apache AvroはApache Software Foundationのプロジェクトです。本ツー�
 
 ## 依存関係
 
-Avro Viewer v1.0.1 は、実行時のサードパーティJavaScriptライブラリを同梱していません。
+Avro Viewerは、実行時のサードパーティJavaScriptライブラリを同梱していません。
 
 形式・プロジェクトに関する補足は [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を確認してください。
 
@@ -142,12 +143,4 @@ Copyright © 2026 ttomohisa
 
 ## バージョンとライセンス
 
-ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。画面幅が820px以下のときも同じ場所から開けます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。
-
-## v1.0.3
-
-ファイル選択を1つのボタンにまとめました。表はTabで出入りし、矢印・Home・Endで移動、Enterで詳細を確認できます。空ファイルを選んだ際の再選択手順も案内します。
-
-## v1.0.4
-
-ファイル名と閉じるボタンを分け、キーボードでファイルを切り替えたり閉じたりした後も操作を続けられるようにしました。
+ヘルプの「アプリ情報」で、このファイルの版、生成日時（UTC）、本体のライセンス全文とソースコードの入手先を確認できます。オフラインでも、画面幅が820px以下で情報フッターが非表示のときも利用できます。「バージョン情報をコピー」に含まれるのは公開ビルド情報だけです。入力内容やファイル名は含みません。
