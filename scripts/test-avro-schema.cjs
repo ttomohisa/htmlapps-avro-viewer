@@ -403,3 +403,165 @@ for (const target of targets) {
     assert.equal(api.output.downloads.at(-1).name, 'valid-empty.csv');
   });
 }
+
+// Hold a single file read so the test controls completion order without timers.
+const knownFile = () => new File([fs.readFileSync(path.join(__dirname, 'fixtures/avro-known-205.avro'))], 'known.avro');
+function holdRead(file, offset) {
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  const slice = file.slice.bind(file);
+  file.slice = (start, end) => {
+    const part = slice(start, end);
+    if (start === offset) {
+      delete file.slice;
+      return { async arrayBuffer() {
+        started.resolve();
+        await release.promise;
+        return part.arrayBuffer();
+      } };
+    }
+    return part;
+  };
+  return { started: started.promise, resolve: release.resolve, reject: release.reject };
+}
+
+for (const target of targets) {
+  test(`${target}: two Next actions keep page 3 in Table, Record and both CSV exports when page 2 finishes last`, async () => {
+    const api = load(target), el = id => api.elements.get('#' + id);
+    await api.addFiles([knownFile()]);
+    const [current] = api.state.files;
+    const slow = holdRead(current.file, current.blocks[1].dataOffset);
+    const second = el('nextButton').click();
+    await slow.started;
+    await el('nextButton').click();
+    slow.resolve();
+    await second;
+
+    const expected = [201, 202, 203, 204, 205];
+    assert.equal(el('pageInfo').textContent, 'Page 3 of 3');
+    assert.equal(el('pageRangeLabel').textContent, '201–205 / 205');
+    assert.deepEqual(el('dataTableWrap').querySelectorAll('.line-number').map(node => Number(node.textContent)), expected);
+    await el('recordModeButton').click();
+    assert.deepEqual(el('recordList').querySelectorAll('.record-line').map(node => node.textContent), expected.map(n => 'Record ' + n));
+    await el('copyCsvButton').click();
+    await el('downloadCsvButton').click();
+    const csv = api.output.clipboard.at(-1);
+    assert.deepEqual(csv.split('\r\n').slice(1).map(line => Number(line.split(',')[0])), expected);
+    assert.equal(await api.output.blobs.at(-1).text(), csv);
+  });
+
+  test(`${target}: an old failure cannot end loading or enable CSV while a page jump is pending`, async () => {
+    const api = load(target), el = id => api.elements.get('#' + id);
+    await api.addFiles([knownFile()]);
+    const [current] = api.state.files;
+    const old = holdRead(current.file, current.blocks[1].dataOffset);
+    const second = el('nextButton').click();
+    await old.started;
+    const latest = holdRead(current.file, current.blocks[2].dataOffset);
+    el('pageJump').value = '3';
+    const third = el('pageJump').dispatch('change');
+    await latest.started;
+    old.reject(new Error('old page'));
+    await second;
+    assert.equal(current.loading, true);
+    assert.equal(current.dataError, '');
+    assert.equal(el('copyCsvButton').disabled, true);
+    assert.equal(el('downloadCsvButton').disabled, true);
+    await api.copyCsv();
+    api.downloadCsv();
+    assert.equal(api.output.clipboard.length + api.output.downloads.length, 0);
+    latest.resolve();
+    await third;
+    assert.equal(current.loading, false);
+    assert.equal(current.rows[0].recordNumber, 201);
+    assert.equal(el('downloadCsvButton').disabled, false);
+  });
+
+  test(`${target}: resizing the page supersedes the initial read even if it fails later`, async () => {
+    const api = load(target), file = knownFile();
+    const { blocks } = await api.scanBlocks(file, await api.readHeader(file));
+    const initial = holdRead(file, blocks[0].dataOffset);
+    const opening = api.addFiles([file]);
+    await initial.started;
+    const size = api.elements.get('#pageSizeSelect');
+    size.value = '50';
+    await size.dispatch('change');
+    initial.reject(new Error('old initial read'));
+    await opening;
+    const [current] = api.state.files;
+    assert.equal(current.dataError, '');
+    assert.equal(current.rows.length, 50);
+    assert.equal(current.rows.at(-1).recordNumber, 50);
+    assert.equal(api.elements.get('#copyCsvButton').disabled, false);
+  });
+
+  test(`${target}: a late success cannot erase a newer error or redraw another file`, async () => {
+    const api = load(target), next = api.elements.get('#nextButton');
+    await api.addFiles([knownFile(), ocf('string', [string('other')], undefined, 'other.avro')]);
+    const [current, other] = api.state.files;
+    const old = holdRead(current.file, current.blocks[1].dataOffset);
+    const second = next.click();
+    await old.started;
+    const latest = holdRead(current.file, current.blocks[2].dataOffset);
+    const third = next.click();
+    await latest.started;
+    latest.reject(new Error('new page'));
+    await third;
+    api.activateFile(other.id);
+    old.resolve();
+    await second;
+    assert.equal(current.dataError, 'new page');
+    assert.equal(current.rows.length, 0);
+    assert.equal(api.elements.get('#pageInfo').textContent, 'Page 1 of 1');
+    await api.copyCsv();
+    assert.equal(api.output.clipboard.at(-1), '__record,__value\r\n1,other');
+    api.activateFile(current.id);
+    assert.equal(api.elements.get('#downloadCsvButton').disabled, true);
+    await api.elements.get('#prevButton').click();
+    assert.equal(current.rows[0].recordNumber, 101);
+    assert.equal(current.dataError, '');
+  });
+
+  test(`${target}: closing a file during inspection skips its remaining blocks and opens the next file`, async () => {
+    const api = load(target), file = knownFile();
+    const { blocks } = await api.scanBlocks(file, await api.readHeader(file));
+    const firstSync = holdRead(file, blocks[0].dataOffset + blocks[0].size);
+    const opening = api.addFiles([file, ocf('string', [string('next')], undefined, 'next.avro')]);
+    await firstSync.started;
+    api.closeFile(api.state.files[0].id);
+    const slice = file.slice.bind(file);
+    let extraReads = 0;
+    file.slice = (...args) => { extraReads++; return slice(...args); };
+    firstSync.resolve();
+    await opening;
+    assert.equal(extraReads, 0);
+    assert.equal(api.state.files.length, 1);
+    assert.equal(api.state.files[0].rows[0].value, 'next');
+    assert.equal(api.elements.get('#downloadCsvButton').disabled, false);
+  });
+
+  test(`${target}: same-named files can load independently and closing one leaves the other page intact`, async () => {
+    const api = load(target), next = api.elements.get('#nextButton');
+    await api.addFiles([knownFile(), knownFile()]);
+    const [first, second] = api.state.files;
+    const a = holdRead(first.file, first.blocks[1].dataOffset);
+    const firstRead = next.click();
+    await a.started;
+    api.activateFile(second.id);
+    const b = holdRead(second.file, second.blocks[2].dataOffset);
+    const jump = api.elements.get('#pageJump');
+    jump.value = '3';
+    const secondRead = jump.dispatch('change');
+    await b.started;
+    a.resolve();
+    await firstRead;
+    assert.equal(api.elements.get('#pageInfo').textContent, 'Page 3 of 3');
+    assert.equal(api.elements.get('#copyCsvButton').disabled, true);
+    api.closeFile(second.id);
+    b.resolve();
+    await secondRead;
+    assert.equal(api.state.activeId, first.id);
+    assert.equal(api.elements.get('#pageInfo').textContent, 'Page 2 of 3');
+    assert.equal(api.elements.get('#dataTableWrap').querySelector('.line-number').textContent, '101');
+    assert.equal(api.elements.get('#copyCsvButton').disabled, false);
+  });
+}

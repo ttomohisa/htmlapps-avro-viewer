@@ -1,18 +1,12 @@
 # Avro Viewer
 
-The header uses EN / JA language targets with localized accessible names and Help titles; the version follows vMAJOR.MINOR.PATCH. The local-processing badge remains 完全ローカル処理 / Fully local processing.
+A single-HTML viewer for inspecting the schema, metadata, blocks, logical types and records of Apache Avro Object Container Files in your browser. Your files stay on your device.
 
 [![GitHub Pages](https://github.com/ttomohisa/htmlapps-avro-viewer/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/ttomohisa/htmlapps-avro-viewer/actions/workflows/deploy-pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Single HTML](https://img.shields.io/badge/distribution-single%20HTML-0ea5e9)](https://ttomohisa.github.io/htmlapps-avro-viewer/)
 
 [日本語版 README](README.ja.md)
-
-A privacy-focused, single-HTML viewer for opening Apache Avro Object Container Files and inspecting schema, metadata, block layout, logical types, and records without uploading selected files to a server.
-
-CSV Copy/Save is available only after successful input and page loading. A valid zero-record container can still export its column header.
-
-Dialog contents remain scrollable in short or zoomed windows, and the background page stays still while a dialog is open. Use Tab and Enter / Space on column-header buttons to cycle current-page sorting through ascending, descending, and source order.
 
 ## 🚀 Live demo
 
@@ -40,10 +34,10 @@ Just [open the demo](https://ttomohisa.github.io/htmlapps-avro-viewer/). No inst
 
 ### Use the standalone HTML
 
-1. Download [`dist/index.html`](https://github.com/ttomohisa/htmlapps-avro-viewer/blob/main/dist/index.html) from this repository.
-2. Open it directly in a current Chromium-based browser, Firefox, or Safari.
+1. Open [`avro-viewer.html`](avro-viewer.html) on GitHub and select **Download raw file** in the file toolbar.
+2. Open the saved `avro-viewer.html` directly in a current Chromium-based browser, Firefox, or Safari. It works offline.
 
-The repository also includes `dist/index.self-extract.html`, a self-extracting single-HTML variant that restores the readable standalone HTML in the browser before the app starts.
+The [self-extracting version on GitHub Pages](https://ttomohisa.github.io/htmlapps-avro-viewer/index.self-extract.html) expands the compressed HTML in your browser. A local build also generates both versions in `dist/`.
 
 ### Build it locally
 
@@ -56,12 +50,20 @@ Python, Node.js, and a local web server are not required. The builder uses Windo
 
 ## Usage
 
-1. Add one or more `.avro` Object Container Files.
+1. Add one or more `.avro` Object Container Files. If a file is empty, check the file or choose another one.
 2. Review record count, codec, block count, file size, and custom metadata.
 3. Inspect the embedded schema as Tree or Raw JSON. Use the branch arrows or Expand all / Collapse all to focus on the relevant fields; Copy schema copies the original embedded schema text.
-4. Browse records with the paging controls. Only blocks needed for the current page are decoded.
+4. Browse records with the paging controls. If you change pages while a page is loading, Table, Record and CSV all use the last page you selected.
 5. Switch between Table and Record views, then open Cell Inspector for full nested values when needed.
-6. Copy or save the current page as CSV.
+6. Copy or save the current page as CSV once it loads successfully. A valid zero-record container exports just the column header.
+
+### Switching and closing files
+
+On a phone, select a file from the list and tap **Close** next to it. Focus returns to the selector so you can switch files again. Use **Add** to open more files. On desktop, use Tab to reach each file name and its close button separately. Closing the last file brings back the drop area.
+
+### Keyboard and language
+
+Use Tab to enter or leave the table. Navigate with the arrow keys, Home and End, and press Enter for cell details. Use Enter or Space on a column header to cycle through ascending, descending and source order for the current page. Dialogs scroll independently of the page. Use **EN** or **JA** in the header to change language.
 
 ## Publish with GitHub Pages
 
@@ -85,8 +87,9 @@ Each push to `main` runs the repository checks, rebuilds the standalone files, a
 ├─ build-standalone.bat          # Windows build entry point
 ├─ build-standalone.ps1          # Standalone HTML builder
 ├─ scripts/check-repository.ps1  # Repository/build verification
-├─ dist/index.html               # Readable single-HTML artifact
-├─ dist/index.self-extract.html  # Self-extracting single-HTML artifact
+├─ avro-viewer.html              # Standalone download tracked in Git
+├─ dist/index.html               # Generated readable HTML
+├─ dist/index.self-extract.html  # Generated self-extracting HTML
 └─ .github/workflows/
    ├─ build-standalone.yml       # Build validation
    └─ deploy-pages.yml           # Automatic GitHub Pages deployment
@@ -98,9 +101,7 @@ Each push to `main` runs the repository checks, rebuilds the standalone files, a
 build-standalone.bat
 ```
 
-Repository checks can also be run directly:
-
-The repository check requires Node.js 24 or later and exercises tiny synthetic Avro fixtures for complete values/exports, recursive schemas, native disclosure structure, per-file expansion state, language/view switches, and original schema copying against source, readable HTML, the decoded self-extract payload, and `avro-viewer.html`. After changing source, rebuild and refresh the tracked alias with `Copy-Item dist/index.html avro-viewer.html`, then run the repository check. These are source-level tests; browser interactions still need separate verification.
+After changing the source, rebuild and run `Copy-Item dist/index.html avro-viewer.html` to refresh the download. The repository check requires Node.js 24 or later. It checks values, CSV, overlapping page loads, schema navigation and language changes against the source, both generated variants and the tracked download. Run the browser checks separately.
 
 ```powershell
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\scripts\check-repository.ps1
@@ -112,7 +113,7 @@ The build/verification flow checks the dependency lock, generates the standalone
 
 The generated standalone HTML includes a Content Security Policy with `connect-src 'none'`. Selected files are read through browser file APIs and stay on the device. The app does not require analytics, telemetry, an external API, or a runtime CDN.
 
-The GitHub Pages version requires one initial request to load the HTML. After that, the files you select are processed locally by the app. For use with the network completely disconnected, open `dist/index.html` directly.
+The GitHub Pages version requires one initial request to load the HTML. After that, the files you select are processed locally by the app. For use with the network completely disconnected, open the saved `avro-viewer.html` directly.
 
 Apache Avro is an Apache Software Foundation project. This viewer implements parts of the public Avro container/binary specification and is not affiliated with or endorsed by the Apache Software Foundation.
 
@@ -126,7 +127,7 @@ Apache Avro is an Apache Software Foundation project. This viewer implements par
 
 ## Dependencies
 
-Avro Viewer v1.0.1 does not bundle third-party runtime JavaScript libraries.
+Avro Viewer does not bundle third-party runtime JavaScript libraries.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for format/project notices.
 
@@ -142,12 +143,4 @@ Licensed under the [MIT License](LICENSE).
 
 ## Version and licensing
 
-In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.
-
-## v1.0.3
-
-Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
-
-## v1.0.4
-
-Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files.
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works offline and at widths of 820px or less, where the informational footer is hidden. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard.

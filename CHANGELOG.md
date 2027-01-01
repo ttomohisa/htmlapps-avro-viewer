@@ -1,19 +1,20 @@
 # Changelog
 
+## v1.0.5 - 2027-01-01
+
+- Close the selected file from the file list on screens up to 620px wide. Focus returns to the list or, after the last file closes, to Choose files. Closing a file during inspection skips its remaining blocks so the next file can open.
+- Keep the page number, range, Table, Record and CSV in sync when page reads finish out of order. An older read can no longer clear a newer error or enable CSV while loading.
+- Point both READMEs to the standalone download and the published self-extracting HTML. Align the version, dependency and footer documentation with the app.
+
 ## v1.0.4 - 2026-12-27
 
 - Use Tab to reach the file name and its close button separately. Focus stays in the file list when you switch files or close one of several files.
 
-## 1.0.3 - 2026-12-26
+## v1.0.3 - 2026-12-26
 
 - Use one keyboard stop for the file picker and one for the data area. Move between cells with the arrow keys, Home or End, open details with Enter, and leave the table with Tab. An empty file prompts you to select another file.
-
-## Unreleased
-
-- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Show the version and app license in the desktop footer. Hide the informational footer at 820px or less. Version details, source and the license remain available offline in Help at every width.
 - Add a version-only copy action with a manual fallback when clipboard access is denied.
-
-- Move only the lower informational footer version to the end of Help. Preserve the existing 620px phone hiding for that version, the header version, and the footer name and local-processing wording. No parser, data, export, dependency, or version changes.
 
 ## v1.0.2 - 2026-10-10
 

@@ -33,7 +33,7 @@ function load(relative) {
     setTimeout() {}, toast() {}, t: key => key, formatNumber: String,
     basename: name => name.replace(/\.[^.]+$/, '')
   });
-  vm.runInContext('const textDecoder = new TextDecoder();\n' + source.slice(start, end) + '\nglobalThis.api = {readHeader,scanBlocks,decodeBlock,buildNames,rootFields,buildCurrentCsv,prettyValue,cellText,valueForField,openCell,renderRecords,copyCsv,downloadCsv,sortedRows,readPage};', context);
+  vm.runInContext('const textDecoder = new TextDecoder();\n' + source.slice(start, end) + '\nglobalThis.api = {readHeader,scanBlocks,decodeBlock,buildNames,rootFields,buildFileState,buildCurrentCsv,prettyValue,cellText,valueForField,openCell,renderRecords,copyCsv,downloadCsv,sortedRows,readPage};', context);
   return { ...context.api, state, output, elements };
 }
 
@@ -63,7 +63,8 @@ async function decodeContainer(api, container, pageSize = 1000) {
   file.name = 'example.avro';
   const header = await api.readHeader(file);
   const scanned = await api.scanBlocks(file, header);
-  const current = { id: 'test', inspection: 'ready', file, header, ...scanned, ctx: { names: api.buildNames(header.schema) }, blockCache: new Map(), blockCacheOrder: [], fields: api.rootFields(header.schema), hiddenFields: new Set(), sort: null, rows: [], page: 1, pageSize };
+  const current = { ...api.buildFileState(file), inspection: 'ready', header, ...scanned,
+    ctx: { names: api.buildNames(header.schema) }, fields: api.rootFields(header.schema), pageSize };
   api.state.activeId = null;
   await api.readPage(current);
   assert.equal(current.dataError, '', 'the actual Avro file decodes without error');
